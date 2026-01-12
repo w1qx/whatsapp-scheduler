@@ -1,0 +1,22 @@
+{
+  "name": "whatsapp-scheduler",
+  "version": "1.0.0",
+  "description": "Automated WhatsApp message scheduler that reads phone numbers from Excel and sends messages randomly throughout the day",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "pm2:start": "pm2 start ecosystem.config.js",
+    "pm2:stop": "pm2 stop whatsapp-scheduler",
+    "pm2:restart": "pm2 restart whatsapp-scheduler",
+    "pm2:logs": "pm2 logs whatsapp-scheduler",
+    "pm2:status": "pm2 status",
+    "pm2:delete": "pm2 delete whatsapp-scheduler"
+  },
+  "keywords": ["whatsapp", "scheduler", "automation"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.7.9",
+    "xlsx": "^0.18.5"
+  }
+}

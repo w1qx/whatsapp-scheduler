@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Logs
+logs/
+*.log
+
+# State file (contains sent numbers progress)
+scheduler_state.json
+
+# Excel files (user data)
+*.xlsx
+
+# Environment
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+*.xls
+*.xlsx
+.env
+.wwebjs_auth/
