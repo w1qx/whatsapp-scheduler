@@ -201,43 +201,69 @@ async function sendMessage(phone) {
 // =============================================
 
 function generateRandomSchedule(count) {
-    // We have 24 hours = 1440 minutes
-    // Minimum interval is 20 minutes
-    // Generate random times ensuring minimum gap
+    // Generate TRULY random times across 24 hours with minimum 20-min gaps
 
-    const schedule = [];
     const nowMs = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
-
-    // Calculate available slots
     const minIntervalMs = CONFIG.MIN_INTERVAL_MINUTES * 60 * 1000;
 
-    // Generate random delays across the day
-    const delays = [];
-    let totalAvailableMs = dayMs;
+    // Calculate total time needed for minimum gaps
+    const minTotalTime = count * minIntervalMs;
 
-    for (let i = 0; i < count; i++) {
-        // Random position in remaining day time
-        const baseDelay = i * (dayMs / count);
-        const jitter = randomInt(0, Math.floor(dayMs / count / 2));
-        delays.push(baseDelay + jitter);
+    // Available random time to distribute
+    const availableRandomTime = dayMs - minTotalTime;
+
+    if (availableRandomTime <= 0) {
+        // Not enough time for random distribution, use minimum intervals
+        log('Warning: Too many messages for truly random scheduling, using minimum intervals', 'WARNING');
+        const delays = [];
+        for (let i = 0; i < count; i++) {
+            delays.push(i * minIntervalMs);
+        }
+        return delays.map(delay => new Date(nowMs + delay));
     }
 
-    // Sort delays and ensure minimum gap
-    delays.sort((a, b) => a - b);
+    // Generate random "extra" delays for each message
+    // This creates truly random spacing on top of the minimum gaps
+    const randomDelays = [];
+    for (let i = 0; i < count; i++) {
+        // Each message gets a random chunk of the available time
+        randomDelays.push(Math.random() * (availableRandomTime / count) * 2);
+    }
 
-    for (let i = 1; i < delays.length; i++) {
-        if (delays[i] - delays[i - 1] < minIntervalMs) {
-            delays[i] = delays[i - 1] + minIntervalMs;
+    // Build final schedule with minimum gap + random extra time
+    const delays = [];
+    let currentTime = randomInt(0, 30 * 60 * 1000); // Random start within first 30 mins
+
+    for (let i = 0; i < count; i++) {
+        delays.push(currentTime);
+
+        // Add minimum gap + random extra time for next message
+        const randomExtra = randomInt(
+            minIntervalMs,  // Minimum gap
+            Math.floor(availableRandomTime / count) + minIntervalMs  // Maximum possible gap
+        );
+        currentTime += randomExtra;
+    }
+
+    // Ensure all delays fit within 24 hours
+    const maxDelay = delays[delays.length - 1];
+    if (maxDelay > dayMs) {
+        // Scale down all delays to fit within 24 hours
+        const scaleFactor = (dayMs - 60000) / maxDelay; // Leave 1 min buffer
+        for (let i = 0; i < delays.length; i++) {
+            delays[i] = Math.floor(delays[i] * scaleFactor);
         }
     }
 
-    // Convert to absolute times
-    for (const delay of delays) {
-        schedule.push(new Date(nowMs + delay));
+    // Log the gaps for visibility
+    log('Time gaps between messages:');
+    for (let i = 1; i < delays.length; i++) {
+        const gapMinutes = Math.floor((delays[i] - delays[i - 1]) / 60000);
+        log(`  Gap ${i}: ${gapMinutes} minutes`);
     }
 
-    return schedule;
+    return delays.map(delay => new Date(nowMs + delay));
 }
 
 function getTimeUntil(targetDate) {
