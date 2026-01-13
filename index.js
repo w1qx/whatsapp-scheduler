@@ -181,7 +181,7 @@ async function getToken() {
             headers: {
                 'Content-Type': 'application/json'
             },
-            timeout: 300000
+            timeout: 30000
         });
 
         log(`Token Response Status: ${response.status}`, 'SUCCESS');
@@ -232,7 +232,7 @@ async function sendMessage(phone) {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${tokenResult.token}`
             },
-            timeout: 30000 // 30 second timeout
+            timeout: 500000 // 500 second timeout (API can take 120-400s)
         });
 
         // Log the full API response
