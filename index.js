@@ -7,8 +7,13 @@ const path = require('path');
 // CONFIGURATION
 // =============================================
 const CONFIG = {
-    // API endpoint
+    // API endpoints
     API_URL: process.env.API_URL,
+    TOKEN_URL: process.env.TOKEN_URL,
+
+    // Authentication credentials
+    CLIENT_ID: process.env.CLIENT_ID,
+    CLIENT_SECRET: process.env.CLIENT_SECRET,
 
     // Message to send (Arabic)
     MESSAGE: process.env.MESSAGE,
@@ -161,8 +166,56 @@ function formatPhoneNumber(phone) {
 // API SENDING
 // =============================================
 
+async function getToken() {
+    try {
+        log('Requesting authorization token...');
+
+        const tokenBody = {
+            clientId: CONFIG.CLIENT_ID,
+            clientSecret: CONFIG.CLIENT_SECRET
+        };
+
+
+
+        const response = await axios.post(CONFIG.TOKEN_URL, tokenBody, {
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            timeout: 30000
+        });
+
+        log(`Token Response Status: ${response.status}`, 'SUCCESS');
+        log(`Token Response Body: ${JSON.stringify(response.data)}`, 'SUCCESS');
+
+        // Extract token from response (adjust based on actual response structure)
+        const token = response.data.token || response.data.access_token || response.data;
+        return { success: true, token };
+
+    } catch (err) {
+        const errorMsg = err.response?.data?.message || err.message;
+        const errorBody = err.response?.data ? JSON.stringify(err.response.data) : 'No response body';
+        log(`Failed to get token: ${errorMsg}`, 'ERROR');
+        log(`Token Error Response: ${errorBody}`, 'ERROR');
+        return { success: false, error: errorMsg };
+    }
+}
+
 async function sendMessage(phone) {
     const formattedPhone = formatPhoneNumber(phone);
+
+    // Step 1: Get authorization token before sending
+    log('Step 1: Getting authorization token...');
+    const tokenResult = await getToken();
+
+    if (!tokenResult.success) {
+        log(`Cannot send message - token retrieval failed`, 'ERROR');
+        return { success: false, phone: formattedPhone, error: 'Token retrieval failed' };
+    }
+
+    log(`Token obtained successfully`, 'SUCCESS');
+
+    // Step 2: Send the message
+    log('Step 2: Sending message...');
 
     // Build the request body
     const requestBody = {
@@ -176,7 +229,8 @@ async function sendMessage(phone) {
 
         const response = await axios.post(CONFIG.API_URL, requestBody, {
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${tokenResult.token}`
             },
             timeout: 30000 // 30 second timeout
         });
