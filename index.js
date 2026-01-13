@@ -181,7 +181,7 @@ async function getToken() {
             headers: {
                 'Content-Type': 'application/json'
             },
-            timeout: 30000
+            timeout: 300000
         });
 
         log(`Token Response Status: ${response.status}`, 'SUCCESS');
